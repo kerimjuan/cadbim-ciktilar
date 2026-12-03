@@ -85,7 +85,9 @@ def read_status(st):
     (Claude'un min_chars ve üzeri uzunluktaki son metin mesajları; oturum başlığıyla).
 
     st: {"transcripts": "<~/.claude/projects altındaki klasör>", "include_any": [...],
-         "exclude_any": [...], "exclude_sessions_with": [...], "count": 5, "min_chars": 300}
+         "exclude_any": [...], "exclude_sessions_with": [...], "count": 5, "min_chars": 300,
+         "exclude_session_titles": ["*dashboard*"], "include_session_titles": [...]}
+    Sohbet başlığı kalıpları büyük/küçük harf duyarsızdır.
     """
     if not st:
         return []
@@ -126,6 +128,10 @@ def read_status(st):
                                 msgs.append((o.get("timestamp", ""), r))
         except OSError:
             continue
+        if title and _match(title, st.get("exclude_session_titles", [])):
+            skip = True
+        if st.get("include_session_titles") and not _match(title or "", st["include_session_titles"]):
+            skip = True
         if not skip:
             found += [(ts, r, title) for ts, r in msgs]
     found.sort(key=lambda x: x[0], reverse=True)
