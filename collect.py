@@ -7,6 +7,7 @@ Geçmiş, bugün diskte bulunan çıktıların ilk oluşma tarihlerinden yeniden
 Kullanım: python collect.py
 """
 import fnmatch
+import glob
 import json
 import os
 import sys
@@ -24,7 +25,7 @@ def _match(name, patterns):
 
 
 def file_dates(base, patterns, exclude):
-    """Eşleşen her dosya için ilk oluşma tarihini döndürür."""
+    """Eşleşen her dosya için (ilk oluşma tarihi, son işlenme zamanı, ad) döndürür."""
     if not os.path.isdir(base):
         return None
     skip = ALWAYS_EXCLUDE + list(exclude or [])
@@ -34,15 +35,16 @@ def file_dates(base, patterns, exclude):
         for f in filenames:
             if _match(f, patterns) and not _match(f, skip):
                 st = os.stat(os.path.join(dirpath, f))
-                out.append(date.fromtimestamp(min(st.st_mtime, st.st_ctime)))
+                out.append((date.fromtimestamp(min(st.st_mtime, st.st_ctime)),
+                            datetime.fromtimestamp(st.st_mtime), f))
     return out
 
 
 def job_dates(base, patterns, field, value):
-    """Log JSON'larında field == value olan benzersiz işlerin ilk bitiş tarihleri."""
+    """Log JSON'larında field == value olan benzersiz işler: (ilk bitiş tarihi, son bitiş zamanı, ad)."""
     if not os.path.isdir(base):
         return None
-    first = {}
+    first, last = {}, {}
     for f in os.listdir(base):
         if not _match(f, patterns):
             continue
@@ -58,12 +60,14 @@ def job_dates(base, patterns, field, value):
             if isinstance(v, dict) and v.get(field) == value:
                 key = k.split(":", 1)[-1]
                 try:
-                    t = datetime.strptime(v.get("t_end", ""), "%Y-%m-%d %H:%M:%S").date()
+                    ts = datetime.strptime(v.get("t_end", ""), "%Y-%m-%d %H:%M:%S")
                 except ValueError:
-                    t = date.fromtimestamp(os.path.getmtime(path))
-                if key not in first or t < first[key]:
-                    first[key] = t
-    return list(first.values())
+                    ts = datetime.fromtimestamp(os.path.getmtime(path))
+                if key not in first or ts.date() < first[key]:
+                    first[key] = ts.date()
+                if key not in last or ts > last[key]:
+                    last[key] = ts
+    return [(first[k], last[k], k) for k in first]
 
 
 def run_counter(root, sub, c):
@@ -76,7 +80,62 @@ def run_counter(root, sub, c):
     raise ValueError("Bilinmeyen sayaç türü: " + c["type"])
 
 
+def read_status(st):
+    """Claude Code sohbet kayıtlarından projenin en güncel durum özetlerini (wrap-up recap) okur.
+
+    st: {"transcripts": "<~/.claude/projects altındaki klasör>", "include_any": [...],
+         "exclude_any": [...], "exclude_sessions_with": [...], "count": 3}
+    """
+    if not st:
+        return []
+    folder = os.path.join(os.path.expanduser("~"), ".claude", "projects", st["transcripts"])
+    inc = [s.lower() for s in st.get("include_any", [])]
+    exc = [s.lower() for s in st.get("exclude_any", [])]
+    skip_sess = st.get("exclude_sessions_with", [])
+    found = []
+    for f in glob.glob(os.path.join(folder, "*.jsonl")):
+        recaps, skip = [], False
+        try:
+            with open(f, encoding="utf-8") as fh:
+                for line in fh:
+                    if any(s in line for s in skip_sess):
+                        skip = True
+                        break
+                    if '"wrap_up"' not in line and "wrap_up" not in line:
+                        continue
+                    try:
+                        o = json.loads(line)
+                    except ValueError:
+                        continue
+                    if o.get("type") != "assistant":
+                        continue
+                    for c in (o.get("message") or {}).get("content") or []:
+                        if (isinstance(c, dict) and c.get("type") == "tool_use"
+                                and c.get("name", "").endswith("wrap_up")):
+                            r = (c.get("input") or {}).get("recap") or ""
+                            low = r.lower()
+                            if r and (not inc or any(k in low for k in inc)) and not any(k in low for k in exc):
+                                recaps.append((o.get("timestamp", ""), r))
+        except OSError:
+            continue
+        if not skip:
+            found += recaps
+    found.sort(reverse=True)
+    out = []
+    for ts, r in found[: st.get("count", 3)]:
+        try:
+            t = datetime.fromisoformat(ts.replace("Z", "+00:00")).astimezone().strftime("%Y-%m-%d %H:%M")
+        except ValueError:
+            t = ""
+        out.append({"at": t, "text": r})
+    return out
+
+
 def main():
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
     with open(CONFIG, encoding="utf-8") as fh:
         cfg = json.load(fh)
 
@@ -89,14 +148,19 @@ def main():
         counters_out = []
         proj_dates = []
         for c in p["counters"]:
-            per_sub, dates = {}, []
+            per_sub, items = [], []
             for s in subs:
-                ds = run_counter(p["root"], s, c)
-                if ds is None:
+                its = run_counter(p["root"], s, c)
+                if its is None:
                     continue
-                dates += ds
-                if s:
-                    per_sub[s] = len(ds)
+                items += [(f, l, n, s) for f, l, n in its]
+                if s and its:
+                    per_sub.append({"name": s, "count": len(its),
+                                    "last": max(l for _, l, _ in its).strftime("%Y-%m-%d %H:%M")})
+            # Alt projeler: son işlenen çıktının ait olduğu proje en üstte
+            per_sub.sort(key=lambda r: r["last"], reverse=True)
+            dates = [f for f, _, _, _ in items]
+            latest = max(items, key=lambda it: it[1]) if items else None
             cid = p["id"] + "." + c["id"]
             all_dates[cid] = dates
             proj_dates += dates
@@ -104,10 +168,13 @@ def main():
                 "id": cid, "label": c["label"], "total": len(dates), "breakdown": per_sub,
                 "first": min(dates).isoformat() if dates else None,
                 "last7": sum(1 for d in dates if d > today - timedelta(days=7)),
+                "latest": {"name": latest[2], "sub": latest[3] or "",
+                           "at": latest[1].strftime("%Y-%m-%d %H:%M")} if latest else None,
             })
         start = p.get("start") or (min(proj_dates).isoformat() if proj_dates else None)
         projects_out.append({"id": p["id"], "name": p["name"], "client": p.get("client", ""),
-                             "start": start, "counters": counters_out})
+                             "start": start, "counters": counters_out,
+                             "status": read_status(p.get("status"))})
 
     # Başlangıçtan bugüne günlük kümülatif geçmiş
     every = [d for ds in all_dates.values() for d in ds]

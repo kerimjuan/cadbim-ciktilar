@@ -36,6 +36,19 @@ svg.spark{display:block;width:100%;height:48px;margin-top:8px;overflow:visible}
 table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
 td{padding:3px 0;border-top:1px solid var(--line);color:var(--ink-2)}
 td.n{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+tr.top td{color:var(--ink)}
+tr.top td:first-child{font-weight:600}
+.when{display:block;font-size:11px;color:var(--ink-3);font-weight:400}
+.latest{font-size:12px;color:var(--ink-2);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.latest b{color:var(--ink);font-weight:600}
+.status{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--series);
+  border-radius:10px;padding:12px 16px;margin-bottom:12px}
+.status-h{font-size:13px;font-weight:600;color:var(--ink-2)}
+.status-h span{font-weight:400;color:var(--ink-3);margin-left:6px}
+.status p{margin:6px 0 0}
+.status details{margin-top:8px;font-size:13px;color:var(--ink-2)}
+.status summary{cursor:pointer;color:var(--ink-3)}
+.status p.old span{color:var(--ink-3);font-size:12px;margin-right:4px}
 .tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--surface);
   font-size:12px;padding:4px 8px;border-radius:6px;opacity:0;transition:opacity .1s}
 footer{color:var(--ink-3);font-size:12px;border-top:1px solid var(--line);padding-top:12px}
@@ -58,6 +71,15 @@ const fmt = n => n == null ? "–" : n.toLocaleString("tr-TR");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const tip = document.getElementById("tip");
 const trDate = s => { const [y,m,d] = s.split("-"); return `${d}.${m}.${y}`; };
+const trDT = s => { const [dt, tm] = s.split(" "); return trDate(dt) + (tm ? " " + tm : ""); };
+function statusBlock(st){
+  if (!st || !st.length) return "";
+  const [cur, ...older] = st;
+  return `<div class="status"><div class="status-h">Güncel durum <span>${trDT(cur.at)}</span></div>
+    <p>${esc(cur.text)}</p>
+    ${older.length ? `<details><summary>Önceki ${older.length} durum</summary>${older.map(o =>
+      `<p class="old"><span>${trDT(o.at)}</span> ${esc(o.text)}</p>`).join("")}</details>` : ""}</div>`;
+}
 
 function spark(points){
   if (points.length < 2) return '<div class="delta">Eğilim için en az iki günlük kayıt gerekir.</div>';
@@ -90,12 +112,14 @@ function render(data){
 
   document.getElementById("projects").innerHTML = data.projects.map(p => `
     <section><h2>${esc(p.name)}</h2><p class="client">${[p.client ? "Müşteri: " + esc(p.client) : "", p.start ? "Başlangıç: " + trDate(p.start) : ""].filter(Boolean).join(" · ")}</p>
+    ${statusBlock(p.status)}
     <div class="grid">${p.counters.map(c => {
       const s = series(c.id);
       const delta = `Son 7 günde +${fmt(c.last7)}` + (c.first ? ` · ilk çıktı ${trDate(c.first)}` : "");
-      const rows = Object.entries(c.breakdown || {}).map(([k,v]) => `<tr><td>${esc(k)}</td><td class="n">${fmt(v)}</td></tr>`).join("");
+      const rows = (c.breakdown || []).map((r, i) => `<tr${i === 0 ? ' class="top"' : ""}><td>${esc(r.name)}<span class="when">son ${trDT(r.last)}</span></td><td class="n">${fmt(r.count)}</td></tr>`).join("");
+      const last = c.latest ? `<div class="latest" title="${esc(c.latest.name)}">Son işlenen: <b>${esc(c.latest.name)}</b>${c.latest.sub ? " · " + esc(c.latest.sub) : ""} · ${trDT(c.latest.at)}</div>` : "";
       return `<div class="card"><div class="label">${esc(c.label)}</div><div class="val">${fmt(c.total)}</div>
-        <div class="delta">${delta}</div>${spark(s)}${rows ? `<table>${rows}</table>` : ""}</div>`;
+        <div class="delta">${delta}</div>${last}${spark(s)}${rows ? `<table>${rows}</table>` : ""}</div>`;
     }).join("")}</div></section>`).join("");
 }
 
