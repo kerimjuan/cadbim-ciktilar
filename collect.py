@@ -135,6 +135,12 @@ def read_status(st):
         if not skip:
             found += [(ts, r, title) for ts, r in msgs]
     found.sort(key=lambda x: x[0], reverse=True)
+    # Başlığında rapor ifadesi geçen mesajlar varsa yalnızca onlar gösterilir
+    pref = [s.lower() for s in st.get("prefer_heading", ["durum raporu"])]
+    if pref:
+        heads = [m for m in found if any(p in m[1][:120].lower() for p in pref)]
+        if heads:
+            found = heads
     out = []
     for ts, r, title in found[: st.get("count", 5)]:
         try:
