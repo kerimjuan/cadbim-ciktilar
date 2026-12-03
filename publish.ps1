@@ -1,3 +1,4 @@
+# Zamanlanmis gorev "CADBIM Cikti Dashboard" bunu 30 dakikada bir calistirir.
 # Sayilari yeniden hesaplar, degisiklik varsa commit eder ve (remote tanimliysa) GitHub'a gonderir.
 # GitHub Pages docs/ klasorunu otomatik yayinlar. Cikti: publish.log
 $ErrorActionPreference = "Continue"
