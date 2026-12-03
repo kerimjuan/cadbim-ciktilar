@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CADBİM Dönüşüm Çıktıları</title>
+<style>
+:root{
+  --bg:#f6f7f9;--surface:#ffffff;--ink:#1b1f24;--ink-2:#59616b;--ink-3:#8a929c;
+  --line:#e3e6ea;--accent:#c8102e;--series:#2f6fb3;--series-fill:rgba(47,111,179,.10);
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#121417;--surface:#1b1e22;--ink:#eef0f2;--ink-2:#a9b0b8;--ink-3:#7a828b;
+        --line:#2b3036;--accent:#e2475c;--series:#6ea8e6;--series-fill:rgba(110,168,230,.14);}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:32px 16px 48px}
+header{border-left:4px solid var(--accent);padding-left:14px;margin-bottom:28px}
+h1{font-size:26px;margin:0 0 4px;font-weight:650}
+.sub{color:var(--ink-2);margin:0}
+.updated{color:var(--ink-3);font-size:13px;margin-top:6px}
+.hero{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:28px}
+.hero .card{flex:1 1 220px}
+.hero .num{font-size:40px;font-weight:650;font-variant-numeric:tabular-nums;line-height:1.1}
+section{margin-bottom:32px}
+h2{font-size:18px;margin:0 0 2px}
+.client{color:var(--ink-2);font-size:13px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.label{color:var(--ink-2);font-size:13px}
+.val{font-size:32px;font-weight:650;font-variant-numeric:tabular-nums;margin:2px 0}
+.delta{font-size:12px;color:var(--ink-3)}
+svg.spark{display:block;width:100%;height:48px;margin-top:8px;overflow:visible}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
+td{padding:3px 0;border-top:1px solid var(--line);color:var(--ink-2)}
+td.n{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--surface);
+  font-size:12px;padding:4px 8px;border-radius:6px;opacity:0;transition:opacity .1s}
+footer{color:var(--ink-3);font-size:12px;border-top:1px solid var(--line);padding-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="title">CADBİM Dönüşüm Çıktıları</h1>
+    <p class="sub" id="subtitle"></p>
+    <div class="updated" id="updated"></div>
+  </header>
+  <div class="hero" id="hero"></div>
+  <div id="projects"></div>
+  <footer>Sayılar proje klasörlerinden otomatik olarak derlenir. CADBİM</footer>
+</div>
+<div class="tip" id="tip"></div>
+<script>
+const fmt = n => n == null ? "–" : n.toLocaleString("tr-TR");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const tip = document.getElementById("tip");
+const trDate = s => { const [y,m,d] = s.split("-"); return `${d}.${m}.${y}`; };
+
+function spark(points){
+  if (points.length < 2) return '<div class="delta">Eğilim için en az iki günlük kayıt gerekir.</div>';
+  const W=240,H=48,P=4, vals=points.map(p=>p.v);
+  const lo=Math.min(...vals), hi=Math.max(...vals), span=(hi-lo)||1;
+  const x=i=>P+i*(W-2*P)/(points.length-1), y=v=>H-P-(v-lo)/span*(H-2*P);
+  const d=points.map((p,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(p.v).toFixed(1)).join(" ");
+  const area=d+` L${x(points.length-1).toFixed(1)} ${H} L${x(0).toFixed(1)} ${H} Z`;
+  const hits=points.map((p,i)=>`<rect x="${(x(i)-(W/points.length)/2).toFixed(1)}" y="0" width="${(W/points.length).toFixed(1)}" height="${H}" fill="transparent" data-t="${trDate(p.d)}: toplam ${fmt(p.v)}"/>`).join("");
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Günlük eğilim">
+    <path d="${area}" fill="var(--series-fill)"/><path d="${d}" fill="none" stroke="var(--series)" stroke-width="2" vector-effect="non-scaling-stroke"/>${hits}</svg>`;
+}
+
+function render(data){
+  document.getElementById("title").textContent = data.title || "";
+  document.title = data.title || document.title;
+  document.getElementById("subtitle").textContent = data.subtitle || "";
+  document.getElementById("updated").textContent = "Son güncelleme: " + data.updated;
+  const hist = data.history || [];
+  // Her sayaç için kendi ilk çıktı tarihinden bugüne kümülatif seri
+  const series = id => { const all = hist.filter(h => id in h.counts).map(h => ({d:h.date, v:h.counts[id]}));
+    const i = all.findIndex(p => p.v > 0); return i < 0 ? all : all.slice(Math.max(0, i-1)); };
+
+  const hero = document.getElementById("hero");
+  hero.innerHTML = data.projects.map(p => {
+    const main = p.counters[0];
+    return `<div class="card"><div class="label">${esc(p.name)}</div>
+      <div class="num">${fmt(main.total)}</div><div class="label">${esc(main.label)}</div></div>`;
+  }).join("");
+
+  document.getElementById("projects").innerHTML = data.projects.map(p => `
+    <section><h2>${esc(p.name)}</h2><p class="client">${[p.client ? "Müşteri: " + esc(p.client) : "", p.start ? "Başlangıç: " + trDate(p.start) : ""].filter(Boolean).join(" · ")}</p>
+    <div class="grid">${p.counters.map(c => {
+      const s = series(c.id);
+      const delta = `Son 7 günde +${fmt(c.last7)}` + (c.first ? ` · ilk çıktı ${trDate(c.first)}` : "");
+      const rows = Object.entries(c.breakdown || {}).map(([k,v]) => `<tr><td>${esc(k)}</td><td class="n">${fmt(v)}</td></tr>`).join("");
+      return `<div class="card"><div class="label">${esc(c.label)}</div><div class="val">${fmt(c.total)}</div>
+        <div class="delta">${delta}</div>${spark(s)}${rows ? `<table>${rows}</table>` : ""}</div>`;
+    }).join("")}</div></section>`).join("");
+}
+
+document.addEventListener("mousemove", e => {
+  const t = e.target.closest && e.target.closest("[data-t]");
+  if (!t) { tip.style.opacity = 0; return; }
+  tip.textContent = t.dataset.t; tip.style.opacity = 1;
+  tip.style.left = (e.clientX + 12) + "px"; tip.style.top = (e.clientY - 28) + "px";
+});
+
+fetch("data.json?" + Date.now()).then(r => r.json()).then(render)
+  .catch(() => { document.getElementById("updated").textContent = "Veri yüklenemedi."; });
+</script>
+</body>
+</html>
