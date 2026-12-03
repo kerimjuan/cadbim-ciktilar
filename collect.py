@@ -81,10 +81,11 @@ def run_counter(root, sub, c):
 
 
 def read_status(st):
-    """Claude Code sohbet kayıtlarından projenin en güncel durum özetlerini (wrap-up recap) okur.
+    """Claude Code sohbet kayıtlarından projenin en güncel durum mesajlarını okur
+    (Claude'un min_chars ve üzeri uzunluktaki son metin mesajları; oturum başlığıyla).
 
     st: {"transcripts": "<~/.claude/projects altındaki klasör>", "include_any": [...],
-         "exclude_any": [...], "exclude_sessions_with": [...], "count": 3}
+         "exclude_any": [...], "exclude_sessions_with": [...], "count": 5, "min_chars": 300}
     """
     if not st:
         return []
@@ -92,42 +93,49 @@ def read_status(st):
     inc = [s.lower() for s in st.get("include_any", [])]
     exc = [s.lower() for s in st.get("exclude_any", [])]
     skip_sess = st.get("exclude_sessions_with", [])
+    min_len = st.get("min_chars", 300)
     found = []
     for f in glob.glob(os.path.join(folder, "*.jsonl")):
-        recaps, skip = [], False
+        msgs, skip, title = [], False, ""
         try:
             with open(f, encoding="utf-8") as fh:
                 for line in fh:
                     if any(s in line for s in skip_sess):
                         skip = True
                         break
-                    if '"wrap_up"' not in line and "wrap_up" not in line:
+                    if '"custom-title"' in line:
+                        try:
+                            title = json.loads(line).get("customTitle") or title
+                        except ValueError:
+                            pass
+                        continue
+                    if '"type":"assistant"' not in line or '"type":"text"' not in line:
                         continue
                     try:
                         o = json.loads(line)
                     except ValueError:
                         continue
-                    if o.get("type") != "assistant":
+                    if o.get("type") != "assistant" or o.get("isSidechain"):
                         continue
                     for c in (o.get("message") or {}).get("content") or []:
-                        if (isinstance(c, dict) and c.get("type") == "tool_use"
-                                and c.get("name", "").endswith("wrap_up")):
-                            r = (c.get("input") or {}).get("recap") or ""
+                        if isinstance(c, dict) and c.get("type") == "text":
+                            r = (c.get("text") or "").strip()
                             low = r.lower()
-                            if r and (not inc or any(k in low for k in inc)) and not any(k in low for k in exc):
-                                recaps.append((o.get("timestamp", ""), r))
+                            if (len(r) >= min_len and (not inc or any(k in low for k in inc))
+                                    and not any(k in low for k in exc)):
+                                msgs.append((o.get("timestamp", ""), r))
         except OSError:
             continue
         if not skip:
-            found += recaps
-    found.sort(reverse=True)
+            found += [(ts, r, title) for ts, r in msgs]
+    found.sort(key=lambda x: x[0], reverse=True)
     out = []
-    for ts, r in found[: st.get("count", 3)]:
+    for ts, r, title in found[: st.get("count", 5)]:
         try:
             t = datetime.fromisoformat(ts.replace("Z", "+00:00")).astimezone().strftime("%Y-%m-%d %H:%M")
         except ValueError:
             t = ""
-        out.append({"at": t, "text": r})
+        out.append({"at": t, "session": title, "text": r})
     return out
 
 
@@ -136,7 +144,7 @@ def main():
         sys.stdout.reconfigure(encoding="utf-8")
     except Exception:
         pass
-    with open(CONFIG, encoding="utf-8") as fh:
+    with open(CONFIG, encoding="utf-8-sig") as fh:
         cfg = json.load(fh)
 
     now = datetime.now()

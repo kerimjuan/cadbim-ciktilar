@@ -49,6 +49,27 @@ tr.top td:first-child{font-weight:600}
 .status details{margin-top:8px;font-size:13px;color:var(--ink-2)}
 .status summary{cursor:pointer;color:var(--ink-3)}
 .status p.old span{color:var(--ink-3);font-size:12px;margin-right:4px}
+.status .preview{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink-2)}
+.btn{margin-top:10px;font:inherit;font-size:13px;font-weight:600;padding:6px 14px;border-radius:8px;cursor:pointer;
+  background:var(--series);color:#fff;border:1px solid var(--series)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line);margin:0}
+.btn:disabled{opacity:.4;cursor:default}
+dialog{width:min(760px,calc(100vw - 32px));max-height:calc(100vh - 48px);padding:0;border:1px solid var(--line);
+  border-radius:12px;background:var(--surface);color:var(--ink);display:none;flex-direction:column}
+dialog[open]{display:flex}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.dlg-head{display:flex;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.dlg-title{font-weight:650;font-size:16px}
+.dlg-meta{font-size:12px;color:var(--ink-3);margin-top:2px}
+.x{background:none;border:0;color:var(--ink-2);font-size:24px;line-height:1;cursor:pointer;padding:0 4px}
+.dlg-body{padding:4px 20px 16px;overflow:auto}
+.dlg-foot{display:flex;justify-content:space-between;padding:12px 20px;border-top:1px solid var(--line)}
+.md table{width:auto;border-collapse:collapse;margin:10px 0}
+.md th,.md td{border:1px solid var(--line);padding:4px 10px;text-align:left;color:var(--ink)}
+.md th{background:var(--bg)}
+.md code{background:var(--bg);padding:1px 4px;border-radius:4px;font-size:13px}
+.md ul,.md ol{padding-left:22px}
+.md li{margin:3px 0}
 .tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--surface);
   font-size:12px;padding:4px 8px;border-radius:6px;opacity:0;transition:opacity .1s}
 footer{color:var(--ink-3);font-size:12px;border-top:1px solid var(--line);padding-top:12px}
@@ -66,20 +87,58 @@ footer{color:var(--ink-3);font-size:12px;border-top:1px solid var(--line);paddin
   <footer>Sayılar proje klasörlerinden otomatik olarak derlenir. CADBİM</footer>
 </div>
 <div class="tip" id="tip"></div>
+<dialog id="dlg" aria-labelledby="dlg-title">
+  <div class="dlg-head">
+    <div><div id="dlg-title" class="dlg-title"></div><div id="dlg-meta" class="dlg-meta"></div></div>
+    <button class="x" type="button" aria-label="Kapat" onclick="document.getElementById('dlg').close()">×</button>
+  </div>
+  <div id="dlg-body" class="dlg-body md"></div>
+  <div class="dlg-foot">
+    <button class="btn ghost" id="dlg-older" type="button" onclick="dlgState.i++;showMsg()">‹ Önceki rapor</button>
+    <button class="btn ghost" id="dlg-newer" type="button" onclick="dlgState.i--;showMsg()">Sonraki rapor ›</button>
+  </div>
+</dialog>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
 <script>
 const fmt = n => n == null ? "–" : n.toLocaleString("tr-TR");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const tip = document.getElementById("tip");
 const trDate = s => { const [y,m,d] = s.split("-"); return `${d}.${m}.${y}`; };
 const trDT = s => { const [dt, tm] = s.split(" "); return trDate(dt) + (tm ? " " + tm : ""); };
-function statusBlock(st){
+const STATUS = {};
+const plain = s => s.replace(/[*_`#>|]/g, "").replace(/\s+/g, " ").trim();
+function statusBlock(st, pid){
   if (!st || !st.length) return "";
-  const [cur, ...older] = st;
-  return `<div class="status"><div class="status-h">Güncel durum <span>${trDT(cur.at)}</span></div>
-    <p>${esc(cur.text)}</p>
-    ${older.length ? `<details><summary>Önceki ${older.length} durum</summary>${older.map(o =>
-      `<p class="old"><span>${trDT(o.at)}</span> ${esc(o.text)}</p>`).join("")}</details>` : ""}</div>`;
+  STATUS[pid] = st;
+  const cur = st[0];
+  return `<div class="status"><div class="status-h">Son durum <span>${trDT(cur.at)}${cur.session ? " · " + esc(cur.session) : ""}</span></div>
+    <p class="preview">${esc(plain(cur.text))}</p>
+    <button class="btn" type="button" data-open="${esc(pid)}">Son durumu aç</button></div>`;
 }
+function renderMd(md){
+  if (window.marked && window.DOMPurify) return DOMPurify.sanitize(marked.parse(md, {gfm: true, breaks: true}));
+  return `<p style="white-space:pre-wrap">${esc(md)}</p>`;
+}
+const dlg = () => document.getElementById("dlg");
+let dlgState = {pid: null, i: 0};
+function showMsg(){
+  const list = STATUS[dlgState.pid], m = list[dlgState.i];
+  document.getElementById("dlg-meta").textContent =
+    `${trDT(m.at)}${m.session ? " · Sohbet: " + m.session : ""}  (${dlgState.i + 1}/${list.length})`;
+  document.getElementById("dlg-body").innerHTML = renderMd(m.text);
+  document.getElementById("dlg-newer").disabled = dlgState.i === 0;
+  document.getElementById("dlg-older").disabled = dlgState.i === list.length - 1;
+  document.getElementById("dlg-body").scrollTop = 0;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-open]");
+  if (b) {
+    dlgState = {pid: b.dataset.open, i: 0};
+    document.getElementById("dlg-title").textContent = b.closest("section").querySelector("h2").textContent + " · Son durum";
+    showMsg(); dlg().showModal();
+  }
+});
 
 function spark(points){
   if (points.length < 2) return '<div class="delta">Eğilim için en az iki günlük kayıt gerekir.</div>';
@@ -112,7 +171,7 @@ function render(data){
 
   document.getElementById("projects").innerHTML = data.projects.map(p => `
     <section><h2>${esc(p.name)}</h2><p class="client">${[p.client ? "Müşteri: " + esc(p.client) : "", p.start ? "Başlangıç: " + trDate(p.start) : ""].filter(Boolean).join(" · ")}</p>
-    ${statusBlock(p.status)}
+    ${statusBlock(p.status, p.id)}
     <div class="grid">${p.counters.map(c => {
       const s = series(c.id);
       const delta = `Son 7 günde +${fmt(c.last7)}` + (c.first ? ` · ilk çıktı ${trDate(c.first)}` : "");
