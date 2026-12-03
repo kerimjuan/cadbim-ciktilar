@@ -4,87 +4,147 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CADBİM Dönüşüm Çıktıları</title>
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#f6f7f9;--surface:#ffffff;--ink:#1b1f24;--ink-2:#59616b;--ink-3:#8a929c;
-  --line:#e3e6ea;--accent:#c8102e;--series:#2f6fb3;--series-fill:rgba(47,111,179,.10);
+  --bg:#f3f5f9;--surface:#ffffff;--surface-2:#f7f9fc;--ink:#0f172a;--ink-2:#475569;--ink-3:#94a3b8;
+  --line:#e5e9f0;--brand:#060d1f;--brand-2:#13254d;--series:#2563eb;--series-fill:rgba(37,99,235,.12);
+  --good:#15803d;--good-bg:rgba(21,128,61,.10);--shadow:0 1px 2px rgba(15,23,42,.04),0 4px 16px rgba(15,23,42,.06);
 }
 @media (prefers-color-scheme: dark){
-  :root{--bg:#121417;--surface:#1b1e22;--ink:#eef0f2;--ink-2:#a9b0b8;--ink-3:#7a828b;
-        --line:#2b3036;--accent:#e2475c;--series:#6ea8e6;--series-fill:rgba(110,168,230,.14);}
+  :root{--bg:#070b14;--surface:#0f1626;--surface-2:#131c30;--ink:#e8edf5;--ink-2:#a3b0c4;--ink-3:#64748b;
+        --line:#1e293d;--brand:#060d1f;--brand-2:#13254d;--series:#60a5fa;--series-fill:rgba(96,165,250,.14);
+        --good:#4ade80;--good-bg:rgba(74,222,128,.12);--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);}
 }
 *{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);
-  font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
-.wrap{max-width:1100px;margin:0 auto;padding:32px 16px 48px}
-header{border-left:4px solid var(--accent);padding-left:14px;margin-bottom:28px}
-h1{font-size:26px;margin:0 0 4px;font-weight:650}
-.sub{color:var(--ink-2);margin:0}
-.updated{color:var(--ink-3);font-size:13px;margin-top:6px}
-.hero{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:28px}
-.hero .card{flex:1 1 220px}
-.hero .num{font-size:40px;font-weight:650;font-variant-numeric:tabular-nums;line-height:1.1}
-section{margin-bottom:32px}
-h2{font-size:18px;margin:0 0 2px}
-.client{color:var(--ink-2);font-size:13px;margin:0 0 12px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
-.label{color:var(--ink-2);font-size:13px}
-.val{font-size:32px;font-weight:650;font-variant-numeric:tabular-nums;margin:2px 0}
+  font:15px/1.55 Inter,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.num,.val,td.n{font-variant-numeric:tabular-nums}
+
+/* Üst bant */
+.top{background:radial-gradient(1200px 400px at 85% -20%,#1d3a7a 0%,transparent 60%),
+  linear-gradient(135deg,var(--brand) 0%,var(--brand-2) 100%);color:#fff}
+.top-in{max-width:1180px;margin:0 auto;padding:20px 16px 0}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand img{width:44px;height:44px;border-radius:12px;object-fit:contain;flex:none;
+  box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+.brand b{font-size:17px;letter-spacing:.06em;font-weight:700}
+.brand span{display:block;font-size:12px;color:rgba(255,255,255,.6);letter-spacing:0}
+.pill{display:inline-flex;align-items:center;gap:8px;font-size:12px;padding:6px 12px;border-radius:999px;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.85);white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 3px rgba(74,222,128,.25)}
+.headline{padding:36px 0 28px}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.15;margin:0 0 8px;font-weight:700;letter-spacing:-.02em}
+.sub{margin:0;color:rgba(255,255,255,.7);max-width:640px}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;padding-bottom:28px}
+.hero a{display:block;text-decoration:none;color:inherit;padding:18px 20px;border-radius:16px;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);transition:background .15s,transform .15s}
+.hero a:hover{background:rgba(255,255,255,.1);transform:translateY(-1px)}
+.hero .k{font-size:13px;color:rgba(255,255,255,.65)}
+.hero .num{font-size:40px;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:6px 0 2px}
+.hero .u{font-size:13px;color:rgba(255,255,255,.75)}
+.hero .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.hero .chips span{font-size:11px;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.8)}
+
+/* İçerik */
+.wrap{max-width:1180px;margin:0 auto;padding:28px 16px 48px}
+section{margin-bottom:40px;scroll-margin-top:16px}
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h2{font-size:22px;margin:0;font-weight:700;letter-spacing:-.01em}
+.meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chip{font-size:12px;padding:3px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--ink-2)}
+.status{display:flex;gap:16px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;
+  padding:16px 18px;margin-bottom:14px;box-shadow:var(--shadow)}
+.status .ic{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--series-fill);color:var(--series)}
+.status .txt{min-width:0;flex:1}
+.status-h{font-size:12px;color:var(--ink-3)}
+.status-h b{color:var(--ink);font-weight:600;font-size:13px;margin-right:6px}
+.preview{margin:4px 0 0;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow);
+  display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.label{color:var(--ink-2);font-size:13px;font-weight:500}
+.badge{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.badge.up{background:var(--good-bg);color:var(--good)}
+.badge.flat{background:var(--surface-2);color:var(--ink-3);border:1px solid var(--line)}
+.val{font-size:36px;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:8px 0 2px}
 .delta{font-size:12px;color:var(--ink-3)}
-svg.spark{display:block;width:100%;height:48px;margin-top:8px;overflow:visible}
-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
-td{padding:3px 0;border-top:1px solid var(--line);color:var(--ink-2)}
-td.n{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
-tr.top td{color:var(--ink)}
-tr.top td:first-child{font-weight:600}
-.when{display:block;font-size:11px;color:var(--ink-3);font-weight:400}
-.latest{font-size:12px;color:var(--ink-2);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.latest{font-size:12px;color:var(--ink-2);margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--surface-2);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .latest b{color:var(--ink);font-weight:600}
-.status{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--series);
-  border-radius:10px;padding:12px 16px;margin-bottom:12px}
-.status-h{font-size:13px;font-weight:600;color:var(--ink-2)}
-.status-h span{font-weight:400;color:var(--ink-3);margin-left:6px}
-.status p{margin:6px 0 0}
-.status details{margin-top:8px;font-size:13px;color:var(--ink-2)}
-.status summary{cursor:pointer;color:var(--ink-3)}
-.status p.old span{color:var(--ink-3);font-size:12px;margin-right:4px}
-.status .preview{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink-2)}
-.btn{margin-top:10px;font:inherit;font-size:13px;font-weight:600;padding:6px 14px;border-radius:8px;cursor:pointer;
-  background:var(--series);color:#fff;border:1px solid var(--series)}
-.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line);margin:0}
-.btn:disabled{opacity:.4;cursor:default}
-dialog{width:min(760px,calc(100vw - 32px));max-height:calc(100vh - 48px);padding:0;border:1px solid var(--line);
-  border-radius:12px;background:var(--surface);color:var(--ink);display:none;flex-direction:column}
-dialog[open]{display:flex}
-dialog::backdrop{background:rgba(0,0,0,.5)}
-.dlg-head{display:flex;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
-.dlg-title{font-weight:650;font-size:16px}
+svg.spark{display:block;width:100%;height:56px;margin-top:12px;overflow:visible}
+.rows{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:13px;align-items:baseline}
+.row .nm{color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .n{text-align:right;color:var(--ink);font-weight:600}
+.row .when{grid-column:1/-1;font-size:11px;color:var(--ink-3);display:flex;align-items:center;gap:8px}
+.row .track{flex:1;height:4px;border-radius:4px;background:var(--line);overflow:hidden}
+.row .fill{height:100%;border-radius:4px;background:var(--ink-3)}
+.row.top .nm{color:var(--ink);font-weight:600}
+.row.top .fill{background:var(--series)}
+.row.top .when::before{content:"Son işlem";font-weight:600;color:var(--series);margin-right:-2px}
+
+.btn{font:inherit;font-size:13px;font-weight:600;padding:8px 14px;border-radius:10px;cursor:pointer;white-space:nowrap;
+  background:var(--ink);color:var(--surface);border:1px solid var(--ink);transition:opacity .15s}
+.btn:hover{opacity:.88}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn:disabled{opacity:.35;cursor:default}
+dialog{width:min(780px,calc(100vw - 32px));max-height:calc(100vh - 48px);padding:0;border:1px solid var(--line);
+  border-radius:18px;background:var(--surface);color:var(--ink);display:none;flex-direction:column;box-shadow:0 24px 64px rgba(0,0,0,.35)}
+dialog[open]{display:flex;animation:pop .16s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(6px) scale(.99)}to{opacity:1;transform:none}}
+dialog::backdrop{background:rgba(6,13,31,.55);backdrop-filter:blur(3px)}
+.dlg-head{display:flex;justify-content:space-between;gap:12px;padding:18px 22px;border-bottom:1px solid var(--line)}
+.dlg-title{font-weight:700;font-size:17px}
 .dlg-meta{font-size:12px;color:var(--ink-3);margin-top:2px}
-.x{background:none;border:0;color:var(--ink-2);font-size:24px;line-height:1;cursor:pointer;padding:0 4px}
-.dlg-body{padding:4px 20px 16px;overflow:auto}
-.dlg-foot{display:flex;justify-content:space-between;padding:12px 20px;border-top:1px solid var(--line)}
-.md table{width:auto;border-collapse:collapse;margin:10px 0}
-.md th,.md td{border:1px solid var(--line);padding:4px 10px;text-align:left;color:var(--ink)}
-.md th{background:var(--bg)}
-.md code{background:var(--bg);padding:1px 4px;border-radius:4px;font-size:13px}
+.x{background:var(--surface-2);border:1px solid var(--line);color:var(--ink-2);width:32px;height:32px;border-radius:8px;
+  font-size:18px;line-height:1;cursor:pointer;flex:none}
+.dlg-body{padding:6px 22px 18px;overflow:auto}
+.dlg-foot{display:flex;justify-content:space-between;gap:8px;padding:12px 22px;border-top:1px solid var(--line)}
+.md h1,.md h2,.md h3{font-size:17px;margin:16px 0 8px;letter-spacing:0}
+.md table{border-collapse:collapse;margin:10px 0;font-size:14px;display:block;overflow-x:auto}
+.md th,.md td{border:1px solid var(--line);padding:6px 12px;text-align:left}
+.md th{background:var(--surface-2);font-weight:600}
+.md code{background:var(--surface-2);padding:1px 5px;border-radius:5px;font-size:13px}
 .md ul,.md ol{padding-left:22px}
-.md li{margin:3px 0}
-.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--surface);
-  font-size:12px;padding:4px 8px;border-radius:6px;opacity:0;transition:opacity .1s}
-footer{color:var(--ink-3);font-size:12px;border-top:1px solid var(--line);padding-top:12px}
+.md li{margin:4px 0}
+.md hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--surface);z-index:10;
+  font-size:12px;padding:5px 9px;border-radius:8px;opacity:0;transition:opacity .1s}
+footer{display:flex;align-items:center;gap:10px;color:var(--ink-3);font-size:12px;border-top:1px solid var(--line);padding-top:16px}
+footer img{width:20px;height:20px;border-radius:5px;object-fit:contain}
+@media (max-width:560px){
+  .pill .lbl{display:none}
+  .status{flex-wrap:wrap}
+  .status .btn{width:100%}
+  .grid{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
+<div class="top">
+  <div class="top-in">
+    <div class="bar">
+      <div class="brand"><img src="logo.png" alt="CADBİM logosu" width="44" height="44">
+        <div><b>CADBİM</b><span>Autodesk Gold Partner</span></div></div>
+      <div class="pill"><span class="dot"></span><span class="lbl">Son güncelleme</span> <span id="updated">–</span></div>
+    </div>
+    <div class="headline">
+      <h1 id="title">CADBİM Dönüşüm Çıktıları</h1>
+      <p class="sub" id="subtitle"></p>
+    </div>
+    <div class="hero" id="hero"></div>
+  </div>
+</div>
 <div class="wrap">
-  <header>
-    <h1 id="title">CADBİM Dönüşüm Çıktıları</h1>
-    <p class="sub" id="subtitle"></p>
-    <div class="updated" id="updated"></div>
-  </header>
-  <div class="hero" id="hero"></div>
   <div id="projects"></div>
-  <footer>Sayılar proje klasörlerinden otomatik olarak derlenir. CADBİM</footer>
+  <footer><img src="logo.png" alt="" width="20" height="20"><span>Sayılar proje klasörlerinden saat başı otomatik olarak derlenir. © CADBİM</span></footer>
 </div>
 <div class="tip" id="tip"></div>
 <dialog id="dlg" aria-labelledby="dlg-title">
@@ -107,13 +167,16 @@ const tip = document.getElementById("tip");
 const trDate = s => { const [y,m,d] = s.split("-"); return `${d}.${m}.${y}`; };
 const trDT = s => { const [dt, tm] = s.split(" "); return trDate(dt) + (tm ? " " + tm : ""); };
 const STATUS = {};
-const plain = s => s.replace(/[*_`#>|]/g, "").replace(/\s+/g, " ").trim();
+const plain = s => s.replace(/[*_`#>|]/g, "").replace(/-{3,}/g, "").replace(/\s+/g, " ").trim();
+const ICON_DOC = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>';
+
 function statusBlock(st, pid){
   if (!st || !st.length) return "";
   STATUS[pid] = st;
   const cur = st[0];
-  return `<div class="status"><div class="status-h">Son durum <span>${trDT(cur.at)}${cur.session ? " · " + esc(cur.session) : ""}</span></div>
-    <p class="preview">${esc(plain(cur.text))}</p>
+  return `<div class="status"><div class="ic">${ICON_DOC}</div>
+    <div class="txt"><div class="status-h"><b>Son durum</b>${trDT(cur.at)}${cur.session ? " · " + esc(cur.session) : ""}</div>
+    <p class="preview">${esc(plain(cur.text))}</p></div>
     <button class="btn" type="button" data-open="${esc(pid)}">Son durumu aç</button></div>`;
 }
 function renderMd(md){
@@ -125,7 +188,7 @@ let dlgState = {pid: null, i: 0};
 function showMsg(){
   const list = STATUS[dlgState.pid], m = list[dlgState.i];
   document.getElementById("dlg-meta").textContent =
-    `${trDT(m.at)}${m.session ? " · Sohbet: " + m.session : ""}  (${dlgState.i + 1}/${list.length})`;
+    `${trDT(m.at)}${m.session ? " · Sohbet: " + m.session : ""} · ${dlgState.i + 1}/${list.length}`;
   document.getElementById("dlg-body").innerHTML = renderMd(m.text);
   document.getElementById("dlg-newer").disabled = dlgState.i === 0;
   document.getElementById("dlg-older").disabled = dlgState.i === list.length - 1;
@@ -139,58 +202,65 @@ document.addEventListener("click", e => {
     showMsg(); dlg().showModal();
   }
 });
+dlg().addEventListener("click", e => { if (e.target === dlg()) dlg().close(); });
 
 function spark(points){
-  if (points.length < 2) return '<div class="delta">Eğilim için en az iki günlük kayıt gerekir.</div>';
-  const W=240,H=48,P=4, vals=points.map(p=>p.v);
+  if (points.length < 2) return "";
+  const W=300,H=56,P=3, vals=points.map(p=>p.v);
   const lo=Math.min(...vals), hi=Math.max(...vals), span=(hi-lo)||1;
   const x=i=>P+i*(W-2*P)/(points.length-1), y=v=>H-P-(v-lo)/span*(H-2*P);
   const d=points.map((p,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(p.v).toFixed(1)).join(" ");
   const area=d+` L${x(points.length-1).toFixed(1)} ${H} L${x(0).toFixed(1)} ${H} Z`;
-  const hits=points.map((p,i)=>`<rect x="${(x(i)-(W/points.length)/2).toFixed(1)}" y="0" width="${(W/points.length).toFixed(1)}" height="${H}" fill="transparent" data-t="${trDate(p.d)}: toplam ${fmt(p.v)}"/>`).join("");
-  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Günlük eğilim">
-    <path d="${area}" fill="var(--series-fill)"/><path d="${d}" fill="none" stroke="var(--series)" stroke-width="2" vector-effect="non-scaling-stroke"/>${hits}</svg>`;
+  const w=W/points.length;
+  const hits=points.map((p,i)=>`<rect x="${(x(i)-w/2).toFixed(1)}" y="0" width="${w.toFixed(1)}" height="${H}" fill="transparent" data-t="${trDate(p.d)} · toplam ${fmt(p.v)}"/>`).join("");
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Başlangıçtan bugüne birikim">
+    <path d="${area}" fill="var(--series-fill)"/><path d="${d}" fill="none" stroke="var(--series)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>${hits}</svg>`;
 }
 
 function render(data){
   document.getElementById("title").textContent = data.title || "";
   document.title = data.title || document.title;
   document.getElementById("subtitle").textContent = data.subtitle || "";
-  document.getElementById("updated").textContent = "Son güncelleme: " + data.updated;
+  document.getElementById("updated").textContent = trDT(data.updated);
   const hist = data.history || [];
-  // Her sayaç için kendi ilk çıktı tarihinden bugüne kümülatif seri
   const series = id => { const all = hist.filter(h => id in h.counts).map(h => ({d:h.date, v:h.counts[id]}));
     const i = all.findIndex(p => p.v > 0); return i < 0 ? all : all.slice(Math.max(0, i-1)); };
 
-  const hero = document.getElementById("hero");
-  hero.innerHTML = data.projects.map(p => {
-    const main = p.counters[0];
-    return `<div class="card"><div class="label">${esc(p.name)}</div>
-      <div class="num">${fmt(main.total)}</div><div class="label">${esc(main.label)}</div></div>`;
+  document.getElementById("hero").innerHTML = data.projects.map(p => {
+    const main = p.counters[0], rest = p.counters.slice(1, 4);
+    return `<a href="#${esc(p.id)}"><div class="k">${esc(p.name)}</div>
+      <div class="num">${fmt(main.total)}</div><div class="u">${esc(main.label)}</div>
+      <div class="chips">${rest.map(c => `<span>${fmt(c.total)} ${esc(c.label.replace(/\s*\(.*\)/, ""))}</span>`).join("")}</div></a>`;
   }).join("");
 
   document.getElementById("projects").innerHTML = data.projects.map(p => `
-    <section><h2>${esc(p.name)}</h2><p class="client">${[p.client ? "Müşteri: " + esc(p.client) : "", p.start ? "Başlangıç: " + trDate(p.start) : ""].filter(Boolean).join(" · ")}</p>
-    ${statusBlock(p.status, p.id)}
-    <div class="grid">${p.counters.map(c => {
-      const s = series(c.id);
-      const delta = `Son 7 günde +${fmt(c.last7)}` + (c.first ? ` · ilk çıktı ${trDate(c.first)}` : "");
-      const rows = (c.breakdown || []).map((r, i) => `<tr${i === 0 ? ' class="top"' : ""}><td>${esc(r.name)}<span class="when">son ${trDT(r.last)}</span></td><td class="n">${fmt(r.count)}</td></tr>`).join("");
-      const last = c.latest ? `<div class="latest" title="${esc(c.latest.name)}">Son işlenen: <b>${esc(c.latest.name)}</b>${c.latest.sub ? " · " + esc(c.latest.sub) : ""} · ${trDT(c.latest.at)}</div>` : "";
-      return `<div class="card"><div class="label">${esc(c.label)}</div><div class="val">${fmt(c.total)}</div>
-        <div class="delta">${delta}</div>${last}${spark(s)}${rows ? `<table>${rows}</table>` : ""}</div>`;
-    }).join("")}</div></section>`).join("");
+    <section id="${esc(p.id)}">
+      <div class="sec-head"><div><h2>${esc(p.name)}</h2>
+        <div class="meta">${p.client ? `<span class="chip">Müşteri: ${esc(p.client)}</span>` : ""}${p.start ? `<span class="chip">Başlangıç: ${trDate(p.start)}</span>` : ""}</div></div></div>
+      ${statusBlock(p.status, p.id)}
+      <div class="grid">${p.counters.map(c => {
+        const s = series(c.id);
+        const badge = c.last7 > 0 ? `<span class="badge up" title="Son 7 gün">+${fmt(c.last7)} · 7 gün</span>` : `<span class="badge flat" title="Son 7 gün">7 günde değişim yok</span>`;
+        const max = Math.max(1, ...(c.breakdown || []).map(r => r.count));
+        const rows = (c.breakdown || []).map((r, i) => `<div class="row${i === 0 ? " top" : ""}">
+            <span class="nm" title="${esc(r.name)}">${esc(r.name)}</span><span class="n">${fmt(r.count)}</span>
+            <span class="when"><span class="track"><span class="fill" style="width:${(r.count / max * 100).toFixed(1)}%"></span></span>${trDT(r.last)}</span></div>`).join("");
+        const last = c.latest ? `<div class="latest" title="${esc(c.latest.name)}">Son işlenen: <b>${esc(c.latest.name)}</b>${c.latest.sub ? " · " + esc(c.latest.sub) : ""} · ${trDT(c.latest.at)}</div>` : "";
+        return `<div class="card"><div class="card-h"><span class="label">${esc(c.label)}</span>${badge}</div>
+          <div class="val">${fmt(c.total)}</div>
+          <div class="delta">${c.first ? "İlk çıktı " + trDate(c.first) : ""}</div>${last}${spark(s)}${rows ? `<div class="rows">${rows}</div>` : ""}</div>`;
+      }).join("")}</div></section>`).join("");
 }
 
 document.addEventListener("mousemove", e => {
   const t = e.target.closest && e.target.closest("[data-t]");
   if (!t) { tip.style.opacity = 0; return; }
   tip.textContent = t.dataset.t; tip.style.opacity = 1;
-  tip.style.left = (e.clientX + 12) + "px"; tip.style.top = (e.clientY - 28) + "px";
+  tip.style.left = Math.min(e.clientX + 12, innerWidth - 180) + "px"; tip.style.top = (e.clientY - 34) + "px";
 });
 
 fetch("data.json?" + Date.now()).then(r => r.json()).then(render)
-  .catch(() => { document.getElementById("updated").textContent = "Veri yüklenemedi."; });
+  .catch(() => { document.getElementById("updated").textContent = "Veri yüklenemedi"; });
 </script>
 </body>
 </html>
