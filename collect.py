@@ -202,6 +202,8 @@ def main():
     projects_out = []
     all_dates = {}  # counter id -> list[date]
     for p in cfg["projects"]:
+        if p.get("hidden"):  # aktif olmayan proje: sayfada gösterilmez, ayarı saklanır
+            continue
         subs = p.get("subprojects") or [None]
         counters_out = []
         proj_dates = []
