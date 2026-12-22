@@ -174,15 +174,11 @@ def read_status(st):
         if not skip:
             found += [(ts, r, title) for ts, r in msgs]
     found.sort(key=lambda x: x[0], reverse=True)
-    # Başlığında rapor ifadesi geçen mesajlar varsa yalnızca onlar gösterilir
+    # Yalnızca başlığında rapor ifadesi geçen mesajlar gösterilir
     pref = [s.lower() for s in st.get("prefer_heading", ["durum raporu"])]
-    # prefer_regex: başlığı olmayan rapor biçimleri (ör. "Saat 16:46. ...", "587 parça dönüştürüldü")
-    rx = [re.compile(s, re.I) for s in st.get("prefer_regex", [])]
-    if pref or rx:
-        heads = [m for m in found if any(p in m[1][:120].lower() for p in pref)
-                 or any(r.search(m[1]) for r in rx)]
-        if heads:
-            found = heads
+    # Sayfa herkese açık: başlıksız mesajlar (müşteri yazışması içerebilir) hiçbir durumda yayınlanmaz
+    if pref:
+        found = [m for m in found if any(p in m[1][:120].lower() for p in pref)]
     out = []
     for ts, r, title in found[: st.get("count", 5)]:
         try:
