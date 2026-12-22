@@ -10,6 +10,7 @@ import fnmatch
 import glob
 import json
 import os
+import re
 import sys
 from datetime import date, datetime, timedelta
 
@@ -137,8 +138,11 @@ def read_status(st):
     found.sort(key=lambda x: x[0], reverse=True)
     # Başlığında rapor ifadesi geçen mesajlar varsa yalnızca onlar gösterilir
     pref = [s.lower() for s in st.get("prefer_heading", ["durum raporu"])]
-    if pref:
-        heads = [m for m in found if any(p in m[1][:120].lower() for p in pref)]
+    # prefer_regex: başlığı olmayan rapor biçimleri (ör. "Saat 16:46. ...", "587 parça dönüştürüldü")
+    rx = [re.compile(s, re.I) for s in st.get("prefer_regex", [])]
+    if pref or rx:
+        heads = [m for m in found if any(p in m[1][:120].lower() for p in pref)
+                 or any(r.search(m[1]) for r in rx)]
         if heads:
             found = heads
     out = []
