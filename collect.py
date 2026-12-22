@@ -71,9 +71,47 @@ def job_dates(base, patterns, field, value):
     return [(first[k], last[k], k) for k in first]
 
 
+def list_dates(base, c):
+    """Durum dosyasındaki (c["file"]) c["key"] listesinin parçaları: (tarih, zaman, ad).
+    Tarih, c["parts"] klasöründeki aynı adlı parçanın son kayıt tarihidir; parça yoksa durum dosyasınınki.
+    Dosya bozuksa hata yükselir: eksik sayı yayınlanmaz, sonraki çalıştırma yeniden dener."""
+    path = os.path.join(base, c["file"])
+    if not os.path.isfile(path):
+        return None
+
+    def norm(s):  # dosya adında kullanılamayan karakterler (" / gibi) farklı yazılır
+        return re.sub(r"[\W_]+", "", s.lower())
+
+    saved = {}
+    for _, ts, f in file_dates(os.path.join(base, c["parts"]), ["*.ipt"], c.get("exclude")) or []:
+        k = norm(os.path.splitext(f)[0])
+        saved[k] = max(ts, saved.get(k, ts))
+    with open(path, encoding="utf-8-sig") as fh:
+        names = {i["ad"] for i in json.load(fh)[c["key"]]}
+    fallback = datetime.fromtimestamp(os.path.getmtime(path))
+    out = []
+    for n in names:
+        ts = saved.get(norm(n), fallback)
+        out.append((ts.date(), ts, n))
+    return out
+
+
 def run_counter(root, sub, c):
+    """Sayaç kaynağını okur; "also" altındaki ek kaynakları aynı ada göre tekilleştirip ekler."""
+    res = _run_source(root, sub, c)
+    for extra in c.get("also", []):
+        more = _run_source(root, sub, extra)
+        if more is not None:
+            have = {n for _, _, n in res or []}
+            res = (res or []) + [m for m in more if m[2] not in have]
+    return res
+
+
+def _run_source(root, sub, c):
     rel = c["path"].replace("{sub}", sub or "")
     base = os.path.normpath(os.path.join(root, rel))
+    if c["type"] == "json_list":
+        return list_dates(base, c)
     if c["type"] == "files":
         return file_dates(base, c["patterns"], c.get("exclude"))
     if c["type"] == "json_jobs":
